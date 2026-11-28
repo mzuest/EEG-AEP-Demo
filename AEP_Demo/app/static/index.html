@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>AEP Demo · MNE-Python</title>
+<script src="plotly.min.js"></script>
+<style>
+  :root{
+    --bg:#f4f5f2; --card:#ffffff; --ink:#1d2321; --muted:#6b7370; --line:#dfe2dd;
+    --accent:#0f6e6a; --accent-2:#c2410c; --raw:#8f9693; --clean:#0f6e6a; --rej:#fde2e1; --rej-line:#d9534f;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif}
+  header{position:sticky;top:0;z-index:20;background:#13201e;color:#e9efec;padding:10px 28px;display:flex;align-items:center;gap:18px}
+  header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.2px}
+  header .sub{color:#9fb3ad;font-size:12.5px}
+  header nav{margin-left:auto;display:flex;gap:4px}
+  header nav a{color:#cfe0da;text-decoration:none;font-size:12.5px;padding:4px 10px;border-radius:4px}
+  header nav a:hover{background:#24403b}
+  header nav a.done{color:#7fe0c6}
+  main{max-width:1500px;margin:0 auto;padding:18px 28px 80px}
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:18px 0;padding:18px 22px 20px;scroll-margin-top:60px}
+  .step-head{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+  .num{font:600 12px var(--mono);color:#fff;background:var(--accent);border-radius:4px;padding:2px 7px}
+  h2{font-size:17px;margin:0}
+  .hint{color:var(--muted);font-size:12.5px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin:10px 0 12px}
+  .ctl{display:flex;flex-direction:column;gap:3px}
+  .ctl label, .lab{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  input[type=number], select, input[type=text]{font:13px var(--mono);padding:5px 7px;border:1px solid #c9cec9;border-radius:4px;background:#fff;width:84px}
+  select{width:auto}
+  input.wide{width:420px}
+  .pair{display:flex;gap:4px;align-items:center}
+  .pair input{width:70px}
+  .chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0}
+  button{font:600 13px "Segoe UI",system-ui,sans-serif;border:1px solid #b9c0bb;background:#fff;color:var(--ink);padding:6px 12px;border-radius:5px;cursor:pointer}
+  button:hover{background:#eef1ee}
+  button.run{background:var(--accent);border-color:var(--accent);color:#fff;padding:8px 16px}
+  button.run:hover{background:#0c5956}
+  button:disabled{opacity:.55;cursor:wait}
+  button.small{padding:3px 8px;font-weight:500}
+  .status{font:12.5px var(--mono);color:var(--muted);margin-top:6px;white-space:pre-wrap}
+  .status.err{color:#b42318}
+  .viewer{position:relative;border:1px solid var(--line);border-radius:6px;background:#fbfcfb;height:560px;overflow:hidden}
+  .viewer canvas{display:block;width:100%;height:100%}
+  .viewer .empty, .plotbox .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#a3aaa6;font-size:13px;pointer-events:none}
+  .vbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0}
+  .vbar .grp{display:flex;gap:4px;align-items:center}
+  .vbar input[type=range]{width:280px}
+  .legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}
+  .sw{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;max-width:860px}
+  .chip{font:12px var(--mono);border:1px solid #c9cec9;border-radius:12px;padding:2px 9px;cursor:pointer;background:#fff;user-select:none}
+  .chip.on{background:#fde2e1;border-color:var(--rej-line);color:#8a1c18}
+  .chip.ref{opacity:.45;cursor:not-allowed}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+  .plotbox{position:relative;border:1px solid var(--line);border-radius:6px;min-height:340px;background:#fff}
+  .topos{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+  .topos img{border:1px solid var(--line);border-radius:6px;background:#fff;width:330px}
+  .ica-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:10px}
+  .ica-card{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+  .ica-card.ex{border-color:var(--rej-line);background:#fff6f5}
+  .ica-card img{width:100%}
+  .ica-card .row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px}
+  .strip{display:flex;flex-wrap:wrap;gap:1px;margin:8px 0;max-width:100%}
+  .strip div{width:9px;height:12px;background:#cfe3df;cursor:pointer}
+  .strip div.rej{background:var(--rej-line)}
+  .strip div.vis{outline:1.5px solid #13201e;outline-offset:-1px}
+  table.cl{border-collapse:collapse;font:12.5px var(--mono);width:100%}
+  table.cl th{text-align:left;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);padding:4px 8px}
+  table.cl td{padding:4px 8px;border-bottom:1px solid #eef0ed;cursor:pointer}
+  table.cl tr:hover td{background:#f1f6f4}
+  table.cl tr.sel td{background:#dcefe9}
+  table.cl tr.sig td{font-weight:600}
+  .tablewrap{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+  .note{background:#f1f6f4;border-left:3px solid var(--accent);padding:8px 12px;font-size:12.5px;color:#33403c;margin:10px 0;border-radius:0 4px 4px 0}
+  .kv{font:13px var(--mono);margin:6px 0}
+  .kv b{color:var(--accent)}
+  .hidden{display:none !important}
+  .sub-h{font-size:14px;font-weight:600;margin:18px 0 6px}
+  hr.sep{border:none;border-top:1px dashed var(--line);margin:20px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Auditory Evoked Potentials</h1>
+  <span class="sub">interactive demo · MNE-Python</span>
+  <nav>
+    <a href="#s0" id="nav0">0 Load</a><a href="#s1" id="nav1">1 Inspect</a><a href="#s2" id="nav2">2 Clean</a>
+    <a href="#s3" id="nav3">3 Epochs</a><a href="#s4" id="nav4">4 ERP &amp; stats</a>
+  </nav>
+</header>
+<main>
+
+<!-- ============================ 0 LOAD ============================ -->
+<section class="card" id="s0">
+  <div class="step-head"><span class="num">0</span><h2>Load dataset</h2>
+    <span class="hint">DSI-24 recording, tones marked by the trigger box, hardware reference Pz</span></div>
+  <div class="controls">
+    <div class="ctl"><label>Dataset</label><select id="dsSel" style="min-width:420px"></select></div>
+    <div class="ctl"><label>…or full path</label><input type="text" class="wide" id="dsPath" placeholder="E:\...\recording.edf"></div>
+    <button class="run" id="btnLoad">Load</button>
+  </div>
+  <div class="status" id="st0"></div>
+</section>
+
+<!-- ============================ 1 INSPECT ============================ -->
+<section class="card" id="s1">
+  <div class="step-head"><span class="num">1</span><h2>Visual inspection</h2>
+    <span class="hint">scroll wheel over the traces = time · Shift + wheel = amplitude · each channel shown with its window mean removed</span></div>
+  <div class="controls"><button class="run" id="btnInspect">Show raw data</button></div>
+  <div id="v1bar" class="vbar"></div>
+  <div class="viewer" id="v1"><div class="empty">Load a dataset and press "Show raw data"</div></div>
+  <div class="status" id="st1"></div>
+</section>
+
+<!-- ============================ 2 CLEAN ============================ -->
+<section class="card" id="s2">
+  <div class="step-head"><span class="num">2</span><h2>Basic cleaning</h2>
+    <span class="hint">order: notch → band-pass → interpolate bad channels → (ICA) → re-reference</span></div>
+  <div class="controls">
+    <div class="ctl"><label>High-pass (Hz)</label><input type="number" id="hp" value="0.5" step="0.1" min="0"></div>
+    <div class="ctl"><label>Low-pass (Hz)</label><input type="number" id="lp" value="30" step="1" min="0"></div>
+    <div class="ctl"><label>Line noise</label><div class="pair"><label class="chk"><input type="checkbox" id="notch" checked>notch</label><input type="number" id="notchF" value="50" step="10"></div></div>
+    <div class="ctl"><label>Reference</label><select id="ref">
+      <option value="ears" selected>Linked ears (A1+A2)/2</option>
+      <option value="average">Common average</option>
+      <option value="pz">Keep Pz (hardware)</option></select></div>
+    <div class="ctl"><label>Bad channels</label><label class="chk"><input type="checkbox" id="interp" checked>interpolate (else drop)</label></div>
+    <div class="ctl"><label>ICA + ICLabel</label><div class="pair"><label class="chk"><input type="checkbox" id="ica">run ICA</label>
+      <input type="number" id="icaN" value="15" min="2" max="30" title="number of components">
+      <input type="number" id="icaThr" value="0.8" min="0" max="1" step="0.05" title="ICLabel probability for auto-exclusion"></div></div>
+  </div>
+  <div class="ctl" style="margin-bottom:10px"><label>Channels: click to mark as bad</label>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="chips" id="chips"><span class="hint">(load a dataset)</span></div>
+    <button class="small" id="btnSuggest">Suggest bad channels</button></div></div>
+  <div class="controls"><button class="run" id="btnClean">Run cleaning</button></div>
+  <div class="status" id="st2"></div>
+  <div id="icaBox" class="hidden">
+    <div class="sub-h">ICA components <span class="hint">(red = removed; tick to toggle, then apply)</span></div>
+    <div class="ica-grid" id="icaGrid"></div>
+    <div class="controls"><button class="run" id="btnIcaApply">Apply component selection</button></div>
+  </div>
+  <div id="v2bar" class="vbar"></div>
+  <div class="viewer" id="v2"><div class="empty">Cleaned data (overlaid on raw) appear here after "Run cleaning"</div></div>
+</section>
+
+<!-- ============================ 3 EPOCHS ============================ -->
+<section class="card" id="s3">
+  <div class="step-head"><span class="num">3</span><h2>Epoching</h2>
+    <span class="hint">click an epoch to reject or keep it · wheel = scroll epochs · Shift + wheel = amplitude</span></div>
+  <div class="controls">
+    <div class="ctl"><label>Marker</label><select id="marker"></select></div>
+    <div class="ctl"><label>Epoch (ms)</label><div class="pair"><input type="number" id="tmin" value="-200" step="50"><span>to</span><input type="number" id="tmax" value="600" step="50"></div></div>
+    <div class="ctl"><label>Baseline (ms)</label><div class="pair"><input type="number" id="bl0" value="-200" step="50"><span>to</span><input type="number" id="bl1" value="0" step="50"></div></div>
+    <div class="ctl"><label>Min. ISI (s)</label><input type="number" id="minIsi" value="0.25" step="0.05"></div>
+    <div class="ctl"><label>Trigger delay (s)</label><input type="number" id="trigDelay" value="0" step="0.001"></div>
+    <button class="run" id="btnEpoch">Cut epochs</button>
+  </div>
+  <div class="status" id="st3"></div>
+  <div id="epTools" class="vbar hidden">
+    <div class="grp"><span class="lab">auto-mark |x| &gt;</span><input type="number" id="thresh" value="100" step="10"><span class="hint">µV</span><button class="small" id="btnAuto">Mark</button></div>
+    <button class="small" id="btnClearRej">Keep all</button>
+    <span class="kv" id="keptInfo"></span>
+  </div>
+  <div class="strip hidden" id="strip"></div>
+  <div id="v3bar" class="vbar"></div>
+  <div class="viewer" id="v3" style="height:520px"><div class="empty">Epochs appear here after "Cut epochs"</div></div>
+</section>
+
+<!-- ============================ 4 ERP ============================ -->
+<section class="card" id="s4">
+  <div class="step-head"><span class="num">4</span><h2>ERP &amp; permutation statistics</h2>
+    <span class="hint">uses only the kept epochs from step 3</span></div>
+  <div class="controls">
+    <div class="ctl"><label>Channel</label><select id="erpCh"></select></div>
+    <div class="ctl"><label>N1 window (ms)</label><div class="pair"><input type="number" id="n1a" value="70"><span>–</span><input type="number" id="n1b" value="150"></div></div>
+    <div class="ctl"><label>P2 window (ms)</label><div class="pair"><input type="number" id="p2a" value="120"><span>–</span><input type="number" id="p2b" value="260"></div></div>
+    <div class="ctl"><label>Display</label><label class="chk"><input type="checkbox" id="negUp">negative up</label></div>
+    <button class="run" id="btnErp">Compute ERP</button>
+  </div>
+  <div class="status" id="st4"></div>
+  <div class="grid2">
+    <div class="plotbox" id="pButterfly"><div class="empty">butterfly plot</div></div>
+    <div class="plotbox" id="pErp"><div class="empty">ERP at selected channel</div></div>
+  </div>
+  <div class="topos" id="topos" style="margin-top:12px"></div>
+
+  <hr class="sep">
+  <div class="sub-h">Cluster-based permutation test against 0</div>
+  <div class="note">One-sample test with single epochs as observations (one participant, no control condition).
+    Under H0 the ERP is zero, so each epoch's sign is randomly flipped. Neighbouring samples (and, in the channels × time mode, neighbouring electrodes)
+    above the cluster-forming threshold are grouped into clusters. Each cluster's mass (Σt) is compared with the distribution of the largest cluster mass across permutations.</div>
+  <div class="controls">
+    <div class="ctl"><label>Mode</label><select id="stMode"><option value="1d">Selected channel × time</option><option value="2d">Channels × time</option></select></div>
+    <div class="ctl"><label>Permutations</label><input type="number" id="nPerm" value="1000" step="500" min="100"></div>
+    <div class="ctl"><label>Cluster-forming p</label><input type="number" id="pClu" value="0.05" step="0.01"></div>
+    <div class="ctl"><label>Alpha</label><input type="number" id="alpha" value="0.05" step="0.01"></div>
+    <div class="ctl"><label>Tail</label><select id="tail"><option value="0">two-sided</option><option value="1">positive</option><option value="-1">negative</option></select></div>
+    <div class="ctl"><label>Test window (ms)</label><div class="pair"><input type="number" id="tw0" value="0"><span>–</span><input type="number" id="tw1" value="600"></div></div>
+    <button class="run" id="btnStats">Run permutation test</button>
+  </div>
+  <div class="status" id="st5"></div>
+  <div class="grid3">
+    <div class="plotbox" id="pT"><div class="empty">t-values (click a cluster)</div></div>
+    <div class="plotbox" id="pH0"><div class="empty">permutation distribution</div></div>
+  </div>
+  <div class="grid3" style="margin-top:14px">
+    <div>
+      <div class="lab" style="margin-bottom:4px">Clusters (click a row)</div>
+      <div class="tablewrap"><table class="cl" id="clTable"><thead><tr><th>#</th><th>sign</th><th>time (ms)</th><th>channels</th><th>mass Σt</th><th>p</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div></div>
+  </div>
+  <div class="grid3" style="margin-top:14px">
+    <div class="plotbox" id="pCluErp"><div class="empty">selected cluster: ERP with cluster time span</div></div>
+    <div class="plotbox" id="pCluTopo" style="display:flex;align-items:center;justify-content:center"><div class="empty">cluster topography (channels × time mode)</div></div>
+  </div>
+</section>
+</main>
+
+<script>
+/* ------------------------------------------------------------ helpers */
+const $ = id => document.getElementById(id);
+const num = id => parseFloat($(id).value);
+async function api(path, body = {}) {
+  const r = await fetch('/api/' + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+async function busy(btn, statusEl, fn, msg = 'running…') {
+  btn.disabled = true; const old = btn.textContent; btn.textContent = msg;
+  statusEl.classList.remove('err');
+  try { return await fn(); }
+  catch (e) { statusEl.textContent = '⚠ ' + e.message; statusEl.classList.add('err'); console.error(e); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+const PLOT_CFG = {displaylogo: false, responsive: true, modeBarButtonsToRemove: ['lasso2d', 'select2d']};
+const FONT = {family: 'Segoe UI, system-ui, sans-serif', size: 12, color: '#1d2321'};
+function baseLayout(extra = {}) {
+  if (extra.title) extra.title = Object.assign({x: 0.01, xanchor: 'left'}, extra.title);
+  return Object.assign({font: FONT, margin: {l: 58, r: 18, t: 38, b: 46}, paper_bgcolor: '#fff', plot_bgcolor: '#fff',
+    xaxis: {gridcolor: '#eef0ed', zerolinecolor: '#9aa29e'}, yaxis: {gridcolor: '#eef0ed', zerolinecolor: '#9aa29e'},
+    showlegend: false, height: 360}, extra);
+}
+function clearBox(id, text) { const el = $(id); Plotly.purge(el); el.innerHTML = `<div class="empty">${text}</div>`; }
+function markDone(i, on = true) { $('nav' + i).classList.toggle('done', on); }
+
+const ST = {info: null, events: [], rejected: new Set(), epochInfo: null, stats: null, selCluster: null};
+
+/* ------------------------------------------------------------ trace viewer (canvas) */
+class TraceViewer {
+  constructor(host, bar, opts) {
+    this.host = host; this.bar = bar; this.o = opts; // opts: {mode:'cont'|'epoch', fetch, overlay}
+    this.scale = opts.scale || 50; this.dur = opts.dur || 10; this.t0 = 0; this.page = opts.page || 5; this.start = 0;
+    this.showRaw = true; this.showClean = true; this.showMarkers = true; this.data = null; this.reqId = 0; this.hoverEp = -1;
+    host.innerHTML = ''; this.cv = document.createElement('canvas'); host.appendChild(this.cv);
+    this.ctx = this.cv.getContext('2d');
+    this.buildBar();
+    new ResizeObserver(() => this.draw()).observe(host);
+    host.addEventListener('wheel', e => this.onWheel(e), {passive: false});
+    if (opts.mode === 'epoch') {
+      this.cv.addEventListener('click', e => this.onClick(e));
+      this.cv.addEventListener('mousemove', e => { const k = this.epAt(e); if (k !== this.hoverEp) { this.hoverEp = k; this.draw(); } });
+      this.cv.addEventListener('mouseleave', () => { this.hoverEp = -1; this.draw(); });
+      this.cv.style.cursor = 'pointer';
+    }
+  }
+  buildBar() {
+    const b = this.bar; b.innerHTML = '';
+    const mk = (html) => { const s = document.createElement('span'); s.className = 'grp'; s.innerHTML = html; b.appendChild(s); return s; };
+    if (this.o.mode === 'cont') {
+      mk(`<button class="small" data-a="-1">⏮</button><button class="small" data-a="-0.5">◀</button><button class="small" data-a="0.5">▶</button><button class="small" data-a="1">⏭</button>`)
+        .querySelectorAll('button').forEach(x => x.onclick = () => this.move(parseFloat(x.dataset.a) * this.dur));
+      const sp = mk(`<span class="lab">window</span><select>${[2, 5, 10, 20, 30, 60].map(v => `<option ${v === this.dur ? 'selected' : ''}>${v}</option>`).join('')}</select><span class="hint">s</span>`);
+      sp.querySelector('select').onchange = e => { this.dur = parseFloat(e.target.value); this.refresh(); };
+      const sl = mk(`<input type="range" min="0" max="100" step="0.1" value="0"><span class="kv" style="min-width:120px"></span>`);
+      this.slider = sl.querySelector('input'); this.tlab = sl.querySelector('.kv');
+      this.slider.oninput = () => { this.t0 = parseFloat(this.slider.value); this.refresh(); };
+    } else {
+      mk(`<button class="small" data-a="-1">◀ page</button><button class="small" data-a="-0.2">◀</button><button class="small" data-a="0.2">▶</button><button class="small" data-a="1">page ▶</button>`)
+        .querySelectorAll('button').forEach(x => x.onclick = () => this.move(Math.sign(x.dataset.a) * Math.max(1, Math.round(Math.abs(x.dataset.a) * this.page))));
+      const sp = mk(`<span class="lab">epochs / page</span><select>${[1, 3, 5, 8, 10, 15, 20].map(v => `<option ${v === this.page ? 'selected' : ''}>${v}</option>`).join('')}</select>`);
+      sp.querySelector('select').onchange = e => { this.page = parseInt(e.target.value); this.refresh(); };
+      this.tlab = mk(`<span class="kv"></span>`).querySelector('.kv');
+    }
+    const sc = mk(`<span class="lab">scale</span><button class="small">−</button><input type="number" value="${this.scale}" style="width:64px"><button class="small">+</button><span class="hint">µV / channel</span>`);
+    const [minus, plus] = sc.querySelectorAll('button'); this.scaleIn = sc.querySelector('input');
+    minus.onclick = () => this.setScale(this.scale * 1.25); plus.onclick = () => this.setScale(this.scale / 1.25);
+    this.scaleIn.onchange = () => this.setScale(parseFloat(this.scaleIn.value) || 50);
+    const tg = mk('');
+    const addT = (key, label, color) => {
+      const l = document.createElement('label'); l.className = 'chk';
+      l.innerHTML = `<input type="checkbox" checked><span class="sw" style="background:${color}"></span>${label}`;
+      l.querySelector('input').onchange = e => { this[key] = e.target.checked; this.draw(); }; tg.appendChild(l);
+    };
+    if (this.o.overlay) { addT('showRaw', 'raw', 'var(--raw)'); addT('showClean', 'cleaned', 'var(--clean)'); }
+    if (this.o.mode === 'cont') addT('showMarkers', 'markers', 'var(--accent-2)');
+  }
+  setScale(v) { this.scale = Math.max(0.5, +v.toFixed(1)); this.scaleIn.value = this.scale; this.draw(); }
+  move(d) {
+    if (this.o.mode === 'cont') { this.t0 = Math.max(0, Math.min(ST.info.duration - this.dur, this.t0 + d)); }
+    else { this.start = Math.max(0, Math.min(ST.epochInfo.n_epochs - this.page, this.start + d)); }
+    this.refresh();
+  }
+  onWheel(e) {
+    e.preventDefault();
+    if (e.shiftKey || e.ctrlKey || e.altKey) { this.setScale(this.scale * (e.deltaY + e.deltaX > 0 ? 1.15 : 1 / 1.15)); return; }
+    const dir = Math.sign(e.deltaY || e.deltaX);
+    if (this.o.mode === 'cont') this.move(dir * this.dur * 0.15); else this.move(dir);
+  }
+  async refresh() {
+    const id = ++this.reqId;
+    let d;
+    if (this.o.mode === 'cont') {
+      d = await api('window', {t0: this.t0, dur: this.dur});
+      if (this.slider) { this.slider.max = Math.max(0, ST.info.duration - this.dur); this.slider.value = this.t0; }
+      this.tlab.textContent = `${this.t0.toFixed(1)}–${(this.t0 + this.dur).toFixed(1)} s / ${ST.info.duration.toFixed(0)} s`;
+    } else {
+      d = await api('epoch_window', {start: this.start, n: this.page});
+      this.tlab.textContent = `epochs ${d.start + 1}–${d.stop} of ${d.n_total}`;
+      updateStrip();
+    }
+    if (id !== this.reqId) return;
+    this.data = d; this.draw();
+  }
+  geom() {
+    const r = this.host.getBoundingClientRect(); return {W: r.width, H: r.height, L: 62, R: 12, T: 22, B: 26};
+  }
+  epAt(e) {
+    if (!this.data) return -1; const g = this.geom(); const r = this.cv.getBoundingClientRect();
+    const x = e.clientX - r.left; const n = this.data.stop - this.data.start; const w = (g.W - g.L - g.R) / n;
+    const k = Math.floor((x - g.L) / w); return (k >= 0 && k < n) ? this.data.start + k : -1;
+  }
+  onClick(e) {
+    const k = this.epAt(e); if (k < 0) return;
+    if (ST.rejected.has(k)) ST.rejected.delete(k); else ST.rejected.add(k);
+    updateKept(); updateStrip(); this.draw();
+  }
+  draw() {
+    const g = this.geom(), dpr = window.devicePixelRatio || 1, c = this.ctx;
+    this.cv.width = g.W * dpr; this.cv.height = g.H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, g.W, g.H);
+    const d = this.data; if (!d) return;
+    const chans = d.ch_names, nC = chans.length, pw = g.W - g.L - g.R, ph = g.H - g.T - g.B, rowH = ph / nC;
+    const bads = new Set(d.bads || []);
+    const yOf = (i, v) => g.T + (i + 0.5) * rowH - (v / this.scale) * rowH;
+    c.font = '11.5px Consolas, monospace'; c.textBaseline = 'middle';
+
+    if (this.o.mode === 'cont') {
+      const n = d.raw[0].length, xOf = k => g.L + (k / (this.dur / d.dt)) * pw;
+      // time grid
+      c.strokeStyle = '#eceeea'; c.lineWidth = 1; c.fillStyle = '#7b837f'; c.textAlign = 'center';
+      const step = this.dur <= 5 ? 0.5 : this.dur <= 20 ? 1 : this.dur <= 30 ? 2 : 5;
+      for (let t = Math.ceil(d.t0 / step) * step; t <= d.t0 + this.dur + 1e-9; t += step) {
+        const x = g.L + (t - d.t0) / this.dur * pw; c.beginPath(); c.moveTo(x, g.T); c.lineTo(x, g.T + ph); c.stroke();
+        c.fillText(t.toFixed(step < 1 ? 1 : 0) + ' s', x, g.H - 11);
+      }
+      if (this.showMarkers) {
+        c.strokeStyle = 'rgba(194,65,12,.75)'; c.fillStyle = '#c2410c'; c.setLineDash([4, 3]);
+        for (const [t, lab] of ST.events) {
+          if (t < d.t0 || t > d.t0 + this.dur) continue;
+          const x = g.L + (t - d.t0) / this.dur * pw; c.beginPath(); c.moveTo(x, g.T - 4); c.lineTo(x, g.T + ph); c.stroke();
+          c.fillText(lab, x, g.T - 10);
+        }
+        c.setLineDash([]);
+      }
+      const drawSet = (arr, color, lw) => {
+        c.strokeStyle = color; c.lineWidth = lw;
+        for (let i = 0; i < nC; i++) {
+          const y = arr[i]; if (!y) continue; c.beginPath();
+          for (let k = 0; k < y.length; k++) { const X = xOf(k), Y = yOf(i, y[k]); k ? c.lineTo(X, Y) : c.moveTo(X, Y); }
+          c.stroke();
+        }
+      };
+      c.save(); c.beginPath(); c.rect(g.L, g.T, pw, ph); c.clip();
+      if (this.showRaw || !d.clean) drawSet(d.raw, d.clean && this.o.overlay ? 'rgba(130,137,134,.75)' : '#2b3330', d.clean && this.o.overlay ? 1 : 0.9);
+      if (this.o.overlay && d.clean && this.showClean) drawSet(d.clean, '#0f6e6a', 1.15);
+      c.restore();
+    } else {
+      const n = d.stop - d.start, w = pw / n, nt = d.times.length, t0 = d.times[0], t1 = d.times[nt - 1];
+      for (let e = 0; e < n; e++) {
+        const idx = d.start + e, x0 = g.L + e * w;
+        if (ST.rejected.has(idx)) { c.fillStyle = '#fde2e1'; c.fillRect(x0, g.T, w, ph); }
+        if (idx === this.hoverEp) { c.fillStyle = 'rgba(15,110,106,.07)'; c.fillRect(x0, g.T, w, ph); }
+        const xz = x0 + (0 - t0) / (t1 - t0) * w;
+        c.strokeStyle = 'rgba(194,65,12,.6)'; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(xz, g.T); c.lineTo(xz, g.T + ph); c.stroke(); c.setLineDash([]);
+        c.strokeStyle = '#c9cec9'; c.beginPath(); c.moveTo(x0, g.T - 6); c.lineTo(x0, g.T + ph); c.stroke();
+        c.fillStyle = ST.rejected.has(idx) ? '#b42318' : '#4d5652'; c.textAlign = 'center';
+        c.fillText(`#${idx + 1}${ST.rejected.has(idx) ? ' ✕ rejected' : ''}`, x0 + w / 2, g.T - 11);
+        if (w > 90) { c.fillStyle = '#8c938f'; c.fillText(`${t0.toFixed(0)}`, x0 + 14, g.H - 11); c.fillText('0', xz, g.H - 11); c.fillText(`${t1.toFixed(0)} ms`, x0 + w - 24, g.H - 11); }
+        c.save(); c.beginPath(); c.rect(x0 + 1, g.T, w - 2, ph); c.clip();
+        c.strokeStyle = ST.rejected.has(idx) ? '#b98b88' : '#1d2a27'; c.lineWidth = 1;
+        for (let i = 0; i < nC; i++) {
+          const y = d.data[e][i]; c.beginPath();
+          for (let k = 0; k < nt; k++) { const X = x0 + k / (nt - 1) * w, Y = yOf(i, y[k]); k ? c.lineTo(X, Y) : c.moveTo(X, Y); }
+          c.stroke();
+        }
+        c.restore();
+      }
+    }
+    // channel labels + scale bar
+    c.textAlign = 'right';
+    for (let i = 0; i < nC; i++) {
+      c.fillStyle = bads.has(chans[i]) ? '#b42318' : '#33403c';
+      c.fillText(chans[i] + (bads.has(chans[i]) ? '*' : ''), g.L - 8, g.T + (i + 0.5) * rowH);
+    }
+    c.strokeStyle = '#13201e'; c.lineWidth = 2; const xb = g.W - g.R - 4;
+    c.beginPath(); c.moveTo(xb, g.T + ph - 4); c.lineTo(xb, g.T + ph - 4 - rowH); c.stroke();
+    c.fillStyle = '#13201e'; c.font = '10.5px Consolas, monospace'; c.fillText(`${this.scale} µV`, xb - 5, g.T + ph - 4 - rowH / 2);
+  }
+}
+
+/* ------------------------------------------------------------ step 0: load */
+let V1 = null, V2 = null, V3 = null;
+async function initDatasets() {
+  try {
+    const r = await api('datasets');
+    $('dsSel').innerHTML = r.files.map(f => `<option value="${f}">${f.split(/[\\/]/).pop()}  —  ${f}</option>`).join('') || '<option value="">(no files found in EEG_Datasets)</option>';
+  } catch (e) { $('st0').textContent = e.message; }
+}
+$('btnLoad').onclick = () => busy($('btnLoad'), $('st0'), async () => {
+  const f = $('dsPath').value.trim() || $('dsSel').value;
+  const r = await api('load', {file: f});
+  ST.info = r; ST.events = r.events;
+  resetFrom(1);
+  const mk = Object.entries(r.markers).map(([k, v]) => `"${k}": ${v}`).join(', ');
+  $('st0').textContent = `${r.file}: ${r.ch_names.length} EEG channels (incl. reference Pz added as a flat channel), ${r.sfreq} Hz, ${r.duration.toFixed(1)} s\n` +
+    `markers: ${mk || 'none'}   ·   non-EEG channels hidden: ${r.non_eeg.join(', ') || '–'}`;
+  $('marker').innerHTML = Object.keys(r.markers).map(k => `<option ${k === r.default_marker ? 'selected' : ''}>${k}</option>`).join('');
+  renderChips([]);
+  markDone(0);
+}, 'loading…');
+
+function resetFrom(step) {
+  if (step <= 1) { V1 = null; $('v1').innerHTML = '<div class="empty">Press "Show raw data"</div>'; $('v1bar').innerHTML = ''; $('st1').textContent = ''; markDone(1, false); }
+  if (step <= 2) { V2 = null; $('v2').innerHTML = '<div class="empty">Cleaned data (overlaid on raw) appear here after "Run cleaning"</div>'; $('v2bar').innerHTML = ''; $('st2').textContent = ''; $('icaBox').classList.add('hidden'); markDone(2, false); }
+  if (step <= 3) {
+    V3 = null; ST.rejected = new Set(); ST.epochInfo = null; $('v3').innerHTML = '<div class="empty">Epochs appear here after "Cut epochs"</div>'; $('v3bar').innerHTML = '';
+    $('st3').textContent = ''; $('epTools').classList.add('hidden'); $('strip').classList.add('hidden'); markDone(3, false);
+  }
+  if (step <= 4) {
+    clearBox('pButterfly', 'butterfly plot'); clearBox('pErp', 'ERP at selected channel'); $('topos').innerHTML = ''; $('st4').textContent = '';
+    resetStats(); markDone(4, false);
+  }
+}
+function resetStats() {
+  ST.stats = null; ST.selCluster = null; $('st5').textContent = '';
+  clearBox('pT', 't-values (click a cluster)'); clearBox('pH0', 'permutation distribution');
+  clearBox('pCluErp', 'selected cluster: ERP with cluster time span');
+  $('pCluTopo').innerHTML = '<div class="empty">cluster topography (channels × time mode)</div>';
+  $('clTable').querySelector('tbody').innerHTML = '';
+}
+
+/* ------------------------------------------------------------ step 1: inspect */
+$('btnInspect').onclick = () => busy($('btnInspect'), $('st1'), async () => {
+  if (!ST.info) throw new Error('Load a dataset first.');
+  V1 = new TraceViewer($('v1'), $('v1bar'), {mode: 'cont', overlay: false, scale: 100, dur: 10});
+  // the raw viewer must never show cleaned data
+  V1.refresh = async function () {
+    const id = ++this.reqId; const d = await api('window', {t0: this.t0, dur: this.dur}); if (id !== this.reqId) return;
+    d.clean = null; d.bads = []; this.slider.max = Math.max(0, ST.info.duration - this.dur); this.slider.value = this.t0;
+    this.tlab.textContent = `${this.t0.toFixed(1)}–${(this.t0 + this.dur).toFixed(1)} s / ${ST.info.duration.toFixed(0)} s`;
+    this.data = d; this.draw();
+  };
+  await V1.refresh();
+  $('st1').textContent = `${ST.events.length} markers drawn as dashed lines. Raw data are unfiltered and referenced to Pz (Pz is therefore flat).`;
+  markDone(1);
+});
+
+/* ------------------------------------------------------------ step 2: clean */
+function renderChips(bads) {
+  const set = new Set(bads);
+  $('chips').innerHTML = ST.info.ch_names.map(c => `<span class="chip ${c === 'Pz' ? 'ref' : ''} ${set.has(c) ? 'on' : ''}" data-c="${c}" title="${c === 'Pz' ? 'hardware reference' : 'click to toggle'}">${c}</span>`).join('');
+  $('chips').querySelectorAll('.chip:not(.ref)').forEach(ch => ch.onclick = () => ch.classList.toggle('on'));
+}
+const getBads = () => [...$('chips').querySelectorAll('.chip.on')].map(x => x.dataset.c);
+$('btnSuggest').onclick = () => busy($('btnSuggest'), $('st2'), async () => {
+  if (!ST.info) throw new Error('Load a dataset first.');
+  const r = await api('suggest_bads', {hp: num('hp'), lp: num('lp')});
+  renderChips(r.bads);
+  const det = r.bads.map(b => `${b} (robust z ${r.details[b].robust_z}, neighbour r ${r.details[b].neigh_corr}, median SD ${r.details[b].median_sd_uV} µV)`);
+  $('st2').textContent = r.bads.length ? 'Suggested: ' + det.join('; ') + '\nClick chips to change the selection.' : 'No bad channels suggested.';
+}, 'checking…');
+
+$('btnClean').onclick = () => busy($('btnClean'), $('st2'), async () => {
+  if (!ST.info) throw new Error('Load a dataset first.');
+  resetFrom(3);
+  const cfg = {hp: num('hp'), lp: num('lp'), notch: $('notch').checked, notch_freq: num('notchF'), ref: $('ref').value,
+    bads: getBads(), interpolate: $('interp').checked, ica: $('ica').checked, ica_n: num('icaN'), ica_thresh: num('icaThr')};
+  $('st2').textContent = cfg.ica ? 'Filtering, fitting ICA and running ICLabel (may take ~30–60 s)…' : 'Filtering…';
+  const r = await api('clean', cfg);
+  $('st2').textContent = '✓ ' + r.log.join('\n✓ ');
+  if (r.ica) renderIca(r.ica); else $('icaBox').classList.add('hidden');
+  if (!V2) V2 = new TraceViewer($('v2'), $('v2bar'), {mode: 'cont', overlay: true, scale: 100, dur: 10});
+  if (V1) { V2.t0 = V1.t0; V2.dur = V1.dur; V2.scale = V1.scale; V2.buildBar(); }
+  await V2.refresh(); markDone(2);
+}, 'cleaning…');
+
+function renderIca(ica) {
+  $('icaBox').classList.remove('hidden');
+  const ex = new Set(ica.exclude);
+  $('icaGrid').innerHTML = ica.components.map(c => `<div class="ica-card ${ex.has(c.idx) ? 'ex' : ''}" data-i="${c.idx}">
+      <div class="row"><b>IC ${c.idx}</b><span>${c.label ? c.label + ' ' + (c.prob * 100).toFixed(0) + '%' : ''}</span>
+      <label class="chk"><input type="checkbox" ${ex.has(c.idx) ? 'checked' : ''}>remove</label></div><img src="${c.img}"></div>`).join('');
+  $('icaGrid').querySelectorAll('.ica-card input').forEach(cb => cb.onchange = () => cb.closest('.ica-card').classList.toggle('ex', cb.checked));
+}
+$('btnIcaApply').onclick = () => busy($('btnIcaApply'), $('st2'), async () => {
+  const ex = [...$('icaGrid').querySelectorAll('.ica-card')].filter(c => c.querySelector('input').checked).map(c => +c.dataset.i);
+  resetFrom(3);
+  const r = await api('ica_apply', {exclude: ex});
+  $('st2').textContent = '✓ ' + r.log.join('\n✓ ');
+  await V2.refresh();
+}, 'applying…');
+
+/* ------------------------------------------------------------ step 3: epochs */
+$('btnEpoch').onclick = () => busy($('btnEpoch'), $('st3'), async () => {
+  if (!ST.info) throw new Error('Load a dataset first.');
+  resetFrom(3);
+  const r = await api('epoch', {marker: $('marker').value, tmin: num('tmin') / 1000, tmax: num('tmax') / 1000,
+    baseline: [num('bl0') / 1000, num('bl1') / 1000], min_isi: num('minIsi'), trig_delay: num('trigDelay')});
+  ST.epochInfo = r;
+  $('st3').textContent = `${r.n_epochs} epochs from ${r.source} data (marker "${r.marker}": ${r.n_markers} found, ${r.n_double} double triggers dropped, ${r.n_outside} outside the recording)\n` +
+    `inter-stimulus interval: median ${r.isi.median} s (min ${r.isi.min}, max ${r.isi.max})`;
+  $('erpCh').innerHTML = r.ch_names.map(c => `<option ${c === 'Cz' ? 'selected' : ''}>${c}</option>`).join('');
+  $('tw1').value = num('tmax');
+  $('epTools').classList.remove('hidden'); $('strip').classList.remove('hidden');
+  V3 = new TraceViewer($('v3'), $('v3bar'), {mode: 'epoch', scale: 60, page: 5});
+  buildStrip(); updateKept(); await V3.refresh(); markDone(3);
+}, 'cutting…');
+
+function buildStrip() {
+  const n = ST.epochInfo.n_epochs;
+  $('strip').innerHTML = Array.from({length: n}, (_, i) => `<div data-i="${i}" title="epoch ${i + 1}"></div>`).join('');
+  $('strip').querySelectorAll('div').forEach(d => d.onclick = () => { V3.start = Math.max(0, Math.min(n - V3.page, +d.dataset.i - Math.floor(V3.page / 2))); V3.refresh(); });
+}
+function updateStrip() {
+  if (!ST.epochInfo || !V3) return;
+  $('strip').querySelectorAll('div').forEach((d, i) => {
+    d.classList.toggle('rej', ST.rejected.has(i)); d.classList.toggle('vis', i >= V3.start && i < V3.start + V3.page);
+  });
+}
+function updateKept() {
+  const n = ST.epochInfo.n_epochs; $('keptInfo').innerHTML = `kept <b>${n - ST.rejected.size}</b> / ${n} · rejected <b>${ST.rejected.size}</b>`;
+}
+$('btnAuto').onclick = () => busy($('btnAuto'), $('st3'), async () => {
+  const r = await api('automark', {thresh: num('thresh')});
+  r.rejected.forEach(i => ST.rejected.add(i)); updateKept(); updateStrip(); V3.draw();
+});
+$('btnClearRej').onclick = () => { ST.rejected.clear(); updateKept(); updateStrip(); if (V3) V3.draw(); };
+
+/* ------------------------------------------------------------ step 4: ERP */
+const yRev = () => $('negUp').checked ? 'reversed' : true;
+$('btnErp').onclick = () => computeErp(false);
+function computeErp(keepStats) { return busy($('btnErp'), $('st4'), async () => {
+  if (!ST.epochInfo) throw new Error('Cut epochs first (step 3).');
+  if (!keepStats) resetStats();
+  const r = await api('erp', {rejected: [...ST.rejected], channel: $('erpCh').value, winN1: [num('n1a'), num('n1b')], winP2: [num('p2a'), num('p2b')]});
+  const t = r.times;
+  const bt = r.butterfly.map((y, i) => ({x: t, y, type: 'scatter', mode: 'lines', name: r.ch_names[i],
+    line: {color: r.ch_names[i] === r.channel ? '#13201e' : 'rgba(120,128,124,.55)', width: r.ch_names[i] === r.channel ? 2.4 : 1},
+    hovertemplate: `<b>${r.ch_names[i]}</b><br>%{x:.0f} ms<br>%{y:.2f} µV<extra>click to select</extra>`}));
+  ST.erpChans = r.ch_names;
+  Plotly.purge($('pButterfly')); $('pButterfly')._chanClick = false; $('pButterfly').innerHTML = '';
+  Plotly.newPlot('pButterfly', bt, baseLayout({hovermode: 'closest', title: {text: `All channels (grey), ${r.channel} (black) · n = ${r.n} epochs · click a line to select`, font: {size: 13}},
+    xaxis: {title: 'time (ms)', gridcolor: '#eef0ed'}, yaxis: {title: 'µV', autorange: yRev(), gridcolor: '#eef0ed'},
+    shapes: [{type: 'line', x0: 0, x1: 0, yref: 'paper', y0: 0, y1: 1, line: {dash: 'dot', color: '#c2410c'}}]}), PLOT_CFG);
+  plotMeanSem('pErp', t, r.mean, r.sem, `${r.channel}: mean ± SEM, n = ${r.n}`, [
+    {x: [r.N1.t], y: [r.N1.a], mode: 'markers+text', type: 'scatter', marker: {symbol: 'triangle-down', size: 11, color: '#13201e'}, text: [`N1 ${r.N1.t.toFixed(0)} ms`], textposition: 'bottom right', hoverinfo: 'skip'},
+    {x: [r.P2.t], y: [r.P2.a], mode: 'markers+text', type: 'scatter', marker: {symbol: 'triangle-up', size: 11, color: '#13201e'}, text: [`P2 ${r.P2.t.toFixed(0)} ms`], textposition: 'top right', hoverinfo: 'skip'}
+  ], [{type: 'rect', xref: 'x', yref: 'paper', x0: num('n1a'), x1: num('n1b'), y0: 0, y1: 1, fillcolor: 'rgba(15,110,106,.06)', line: {width: 0}},
+      {type: 'rect', xref: 'x', yref: 'paper', x0: num('p2a'), x1: num('p2b'), y0: 0, y1: 1, fillcolor: 'rgba(194,65,12,.05)', line: {width: 0}}]);
+  $('topos').innerHTML = r.topos.map(s => `<img src="${s}">`).join('');
+  $('st4').textContent = `N1: ${r.N1.a.toFixed(2)} µV at ${r.N1.t.toFixed(0)} ms · P2: ${r.P2.a.toFixed(2)} µV at ${r.P2.t.toFixed(0)} ms · N1–P2: ${(r.P2.a - r.N1.a).toFixed(2)} µV` +
+    (r.warnings.length ? '\n⚠ ' + r.warnings.join('; ') : '');
+  markDone(4);
+  const el = $('pButterfly');
+  if (!el._chanClick) {
+    el._chanClick = true;
+    el.on('plotly_click', ev => {
+      const ch = ST.erpChans && ST.erpChans[ev.points[0].curveNumber];
+      if (ch && ch !== $('erpCh').value) { $('erpCh').value = ch; computeErp(true); }
+    });
+  }
+}, 'computing…'); }
+
+function plotMeanSem(el, t, m, s, title, extra = [], shapes = []) {
+  const up = m.map((v, i) => v + s[i]), lo = m.map((v, i) => v - s[i]);
+  const tr = [{x: t.concat([...t].reverse()), y: up.concat([...lo].reverse()), fill: 'toself', type: 'scatter', mode: 'lines', line: {width: 0}, fillcolor: 'rgba(15,110,106,.22)', hoverinfo: 'skip'},
+    {x: t, y: m, type: 'scatter', mode: 'lines', line: {color: '#0f6e6a', width: 2.2}, hovertemplate: '%{x:.0f} ms<br>%{y:.2f} µV<extra></extra>'}, ...extra];
+  $(el).innerHTML = '';
+  Plotly.newPlot(el, tr, baseLayout({title: {text: title, font: {size: 13}}, xaxis: {title: 'time (ms)', gridcolor: '#eef0ed'},
+    yaxis: {title: 'µV', autorange: yRev(), gridcolor: '#eef0ed', zeroline: true},
+    shapes: [{type: 'line', x0: 0, x1: 0, yref: 'paper', y0: 0, y1: 1, line: {dash: 'dot', color: '#c2410c'}}, ...shapes]}), PLOT_CFG);
+}
+
+/* ------------------------------------------------------------ step 4b: stats */
+// Click anywhere inside a plot's axes area (not only on data points); fn(xData, yData, xPixel)
+function onAreaClick(el, fn) {
+  if (el._areaClick) { el._areaClick = fn; return; }
+  el._areaClick = fn;
+  el.addEventListener('click', e => {
+    const fl = el._fullLayout; if (!fl || !fl.xaxis) return;
+    const xa = fl.xaxis, ya = fl.yaxis, bb = el.getBoundingClientRect();
+    const px = e.clientX - bb.left - xa._offset, py = e.clientY - bb.top - ya._offset;
+    if (px < 0 || px > xa._length || py < 0 || py > ya._length) return;
+    el._areaClick(xa.p2d(px), ya.p2d(py), px);
+  });
+}
+const nearestIdx = (arr, v) => arr.reduce((b, x, i) => Math.abs(x - v) < Math.abs(arr[b] - v) ? i : b, 0);
+$('btnStats').onclick = () => busy($('btnStats'), $('st5'), async () => {
+  if (!ST.epochInfo) throw new Error('Cut epochs first (step 3).');
+  resetStats();
+  const nP = num('nPerm');
+  $('st5').textContent = `running ${nP} permutations…`;
+  const r = await api('stats', {rejected: [...ST.rejected], mode: $('stMode').value, channel: $('erpCh').value, n_perm: nP,
+    p_cluster: num('pClu'), alpha: num('alpha'), tail: parseInt($('tail').value), twin: [num('tw0'), num('tw1')]});
+  ST.stats = r;
+  const nSig = r.clusters.filter(c => c.sig).length;
+  $('st5').textContent = `n = ${r.n} epochs (df = ${r.df}) · cluster-forming threshold |t| > ${r.threshold.toFixed(2)} · ${r.n_perm} permutations · ` +
+    `${r.clusters.length} clusters, ${nSig} significant at α = ${r.alpha} · critical max-cluster mass = ${r.crit}`;
+  drawT(); drawH0(); drawTable();
+  const first = r.clusters.findIndex(c => c.sig); if (first >= 0) selectCluster(first);
+}, 'permuting…');
+
+function drawT() {
+  const r = ST.stats, sel = ST.selCluster;
+  $('pT').innerHTML = '';
+  if (r.mode === '1d') {
+    const T = r.T[0], shapes = [];
+    r.clusters.forEach(c => shapes.push({type: 'rect', xref: 'x', yref: 'paper', x0: c.t_start, x1: c.t_end, y0: 0, y1: 1, line: {width: c.id === sel ? 2 : 0, color: '#13201e'},
+      fillcolor: c.sig ? (c.sign === '+' ? 'rgba(194,65,12,.18)' : 'rgba(37,99,235,.18)') : 'rgba(150,150,150,.12)'}));
+    const th = r.threshold, ann = [];
+    if (r.tail >= 0) shapes.push({type: 'line', xref: 'paper', x0: 0, x1: 1, y0: th, y1: th, line: {dash: 'dash', color: '#6b7370'}});
+    if (r.tail <= 0) shapes.push({type: 'line', xref: 'paper', x0: 0, x1: 1, y0: -th, y1: -th, line: {dash: 'dash', color: '#6b7370'}});
+    const yl = r.tail < 0 ? -th : th;
+    ann.push({xref: 'paper', x: 0.995, y: yl, xanchor: 'right', yanchor: r.tail < 0 ? 'top' : 'bottom', yshift: r.tail < 0 ? -2 : 2, showarrow: false,
+      font: {size: 10.5, color: '#4d5652'}, bgcolor: 'rgba(255,255,255,.8)',
+      text: `- - cluster-forming threshold |t| = ${th.toFixed(2)} (p = ${num('pClu')}${r.tail === 0 ? ', two-sided' : ', one-sided'})`});
+    Plotly.newPlot('pT', [{x: r.times, y: T, type: 'scatter', mode: 'lines+markers', marker: {size: 4, color: '#13201e'}, line: {color: '#13201e', width: 1.6},
+      hovertemplate: '%{x:.0f} ms<br>t = %{y:.2f}<extra>click for cluster</extra>'}],
+      baseLayout({title: {text: `t-values at ${r.chans[0]} (shaded: clusters, colored = significant; click a cluster)`, font: {size: 13}}, xaxis: {title: 'time (ms)', gridcolor: '#eef0ed'},
+        yaxis: {title: 't', gridcolor: '#eef0ed'}, shapes, annotations: ann, height: 380}), PLOT_CFG);
+  } else {
+    const sig = r.T.map((row, i) => row.map((v, j) => { const l = r.label[i][j]; return (l >= 0 && r.clusters[l].sig) ? v : null; }));
+    const lim = Math.max(...r.T.flat().map(Math.abs));
+    const cs = [[0, '#2563eb'], [0.5, '#f7f7f7'], [1, '#c2410c']];
+    const custom = r.label.map(row => row.map(l => l >= 0 ? `cluster ${l}${r.clusters[l].sig ? ' (sig.)' : ''}` : 'no cluster'));
+    const tr = [
+      {z: r.T, x: r.times, y: r.chans, type: 'heatmap', colorscale: cs, zmin: -lim, zmax: lim, opacity: 0.28, showscale: false, customdata: custom,
+        hovertemplate: '%{y} · %{x:.0f} ms<br>t = %{z:.2f}<br>%{customdata}<extra></extra>'},
+      {z: sig, x: r.times, y: r.chans, type: 'heatmap', colorscale: cs, zmin: -lim, zmax: lim, colorbar: {title: {text: 't'}, thickness: 12}, customdata: custom,
+        hovertemplate: '%{y} · %{x:.0f} ms<br>t = %{z:.2f}<br>%{customdata}<extra></extra>', hoverongaps: false}];
+    if (sel !== null) {
+      const m = r.label.map(row => row.map(l => l === sel ? 1 : 0));
+      tr.push({z: m, x: r.times, y: r.chans, type: 'contour', showscale: false, hoverinfo: 'skip', contours: {start: 0.5, end: 0.5, size: 1, coloring: 'none'},
+        line: {color: '#13201e', width: 2.2}});
+    }
+    Plotly.newPlot('pT', tr, baseLayout({title: {text: `t-values, channels × time (clusters: |t| > ${r.threshold.toFixed(2)}, p = ${num('pClu')}; faded = not significant)`, font: {size: 13}},
+      xaxis: {title: 'time (ms)'}, yaxis: {autorange: 'reversed', type: 'category'}, height: 460, margin: {l: 50, r: 10, t: 38, b: 46}}), PLOT_CFG);
+  }
+  onAreaClick($('pT'), (x, y) => {
+    const s = ST.stats; if (!s) return;
+    const ti = nearestIdx(s.times, x);
+    const ci = s.mode === '1d' ? 0 : (typeof y === 'string' ? s.chans.indexOf(y) : Math.max(0, Math.min(s.chans.length - 1, Math.round(y))));
+    const l = s.label[ci] ? s.label[ci][ti] : -1;
+    if (l >= 0 && l !== ST.selCluster) selectCluster(l);
+  });
+}
+
+function drawH0() {
+  const r = ST.stats, sel = ST.selCluster;
+  const H = r.tail === 0 ? r.H0.map(Math.abs) : r.H0.map(v => Math.abs(v));
+  const masses = r.clusters.map(c => Math.abs(c.mass));
+  const xmax = Math.max(...H, ...masses) * 1.08;
+  const shapes = [{type: 'line', x0: r.crit, x1: r.crit, yref: 'paper', y0: 0, y1: 1, line: {dash: 'dash', color: '#13201e', width: 1.5}}];
+  const ann = [{x: r.crit, yref: 'paper', y: 1.0, yanchor: 'bottom', text: `critical mass for α = ${r.alpha} (${((1 - r.alpha) * 100).toFixed(0)}th percentile)`, showarrow: false, font: {size: 10.5}, xanchor: 'left', xshift: 3}];
+  const shown = [];
+  r.clusters.forEach(c => {
+    const on = c.id === sel;
+    if (!c.sig && !on && c.id > 6) return;
+    shown.push(c.id);
+    if (on) shapes.unshift({type: 'rect', layer: 'below', x0: Math.abs(c.mass) - xmax * 0.014, x1: Math.abs(c.mass) + xmax * 0.014, yref: 'paper', y0: 0, y1: 1,
+      fillcolor: 'rgba(250,204,21,.55)', line: {width: 0}});
+    shapes.push({type: 'line', x0: Math.abs(c.mass), x1: Math.abs(c.mass), yref: 'paper', y0: 0, y1: on ? 0.92 : 0.8,
+      line: {color: c.sig ? (c.sign === '+' ? '#c2410c' : '#2563eb') : '#9aa29e', width: on ? 4 : 2, dash: c.sig ? 'solid' : 'dot'}});
+    if (on || c.sig) ann.push({x: Math.abs(c.mass), yref: 'paper', y: on ? 0.95 : 0.83, text: `#${c.id} p=${c.p < 0.001 ? '<0.001' : c.p.toFixed(3)}`, showarrow: false,
+      font: {size: on ? 12 : 10.5, color: on ? '#13201e' : '#4d5652'}, xanchor: 'center'});
+  });
+  $('pH0').innerHTML = '';
+  Plotly.newPlot('pH0', [{x: H, type: 'histogram', nbinsx: 50, marker: {color: 'rgba(120,128,124,.55)', line: {color: '#fff', width: 0.5}}, hovertemplate: '%{x}<br>%{y} permutations<extra></extra>'}],
+    baseLayout({title: {text: 'Null distribution of max |cluster mass| (click a spike)', font: {size: 13}}, xaxis: {title: '|Σt| of the largest cluster per permutation', range: [0, xmax]},
+      yaxis: {title: 'count'}, shapes, annotations: ann, height: r.mode === '1d' ? 380 : 460, bargap: 0.02}), PLOT_CFG);
+  onAreaClick($('pH0'), (x, y, px) => {
+    const s = ST.stats, xa = $('pH0')._fullLayout.xaxis; if (!s) return;
+    let best = -1, bd = 1e9;
+    shown.forEach(id => { const d = Math.abs(xa.d2p(Math.abs(s.clusters[id].mass)) - px); if (d < bd) { bd = d; best = id; } });
+    if (best >= 0 && bd <= 12 && best !== ST.selCluster) selectCluster(best);
+  });
+}
+
+function drawTable() {
+  const r = ST.stats, tb = $('clTable').querySelector('tbody');
+  tb.innerHTML = r.clusters.map(c => `<tr data-i="${c.id}" class="${c.sig ? 'sig' : ''} ${c.id === ST.selCluster ? 'sel' : ''}">
+    <td>${c.id}</td><td style="color:${c.sign === '+' ? '#c2410c' : '#2563eb'}">${c.sign}</td><td>${c.t_start.toFixed(0)}–${c.t_end.toFixed(0)}</td>
+    <td title="${c.channels.join(', ')}">${r.mode === '1d' ? c.channels[0] : c.channels.length + ': ' + c.channels.slice(0, 6).join(' ') + (c.channels.length > 6 ? ' …' : '')}</td>
+    <td>${c.mass.toFixed(1)}</td><td>${c.p < 0.001 ? '<0.001' : c.p.toFixed(3)}${c.sig ? ' *' : ''}</td></tr>`).join('') ||
+    '<tr><td colspan="6">no clusters above the cluster-forming threshold</td></tr>';
+  tb.querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => selectCluster(+tr.dataset.i));
+}
+
+async function selectCluster(id) {
+  ST.selCluster = id; drawT(); drawH0(); drawTable();
+  try {
+    const d = await api('cluster', {id});
+    const c = d.cluster, col = c.sign === '+' ? 'rgba(194,65,12,.15)' : 'rgba(37,99,235,.15)';
+    const extra = [];
+    if (d.chan_mean) extra.push({x: d.times, y: d.chan_mean.mean, type: 'scatter', mode: 'lines', line: {color: '#13201e', width: 1.6, dash: 'dash'},
+      hovertemplate: `mean of ${d.chan_mean.n_ch} cluster channels<br>%{x:.0f} ms · %{y:.2f} µV<extra></extra>`});
+    plotMeanSem('pCluErp', d.times, d.mean, d.sem,
+      `Cluster #${c.id} (${c.sign}, p = ${c.p < 0.001 ? '<0.001' : c.p.toFixed(3)}): ${d.peak_channel} = peak |t| ${d.peak_T} at ${d.peak_t.toFixed(0)} ms` + (d.chan_mean ? ' · dashed = cluster-channel mean' : ''),
+      extra, [{type: 'rect', xref: 'x', yref: 'paper', x0: c.t_start, x1: c.t_end, y0: 0, y1: 1, fillcolor: col, line: {width: 0}}]);
+    $('pCluTopo').innerHTML = d.topo ? `<img src="${d.topo}" style="max-width:100%">` :
+      `<div class="kv" style="padding:16px">Cluster #${c.id}<br>${c.t_start.toFixed(0)}–${c.t_end.toFixed(0)} ms at ${c.channels[0]}<br>mass Σt = ${c.mass}<br>p = ${c.p}<br><span class="hint">Switch to "Channels × time" for a topography.</span></div>`;
+  } catch (e) { $('st5').textContent = '⚠ ' + e.message; $('st5').classList.add('err'); }
+}
+
+$('negUp').onchange = () => {
+  ['pButterfly', 'pErp', 'pCluErp'].forEach(id => { const el = $(id); if (el.querySelector('.plot-container')) Plotly.relayout(el, {'yaxis.autorange': yRev()}); });
+};
+initDatasets();
+</script>
+</body>
+</html>

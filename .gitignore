@@ -1,0 +1,6 @@
+# portable Windows Python: shipped as release asset, not in the repo
+AEP_Demo/python/
+_release/
+__pycache__/
+*.pyc
+Folien/
